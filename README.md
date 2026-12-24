@@ -288,7 +288,7 @@ returning` (see [`0007_request_throttle.sql`](supabase/migrations/0007_request_t
   secret-shaped values and secret-named keys from every message and context
   object, recursively, before anything is written. SECURITY.md made that
   promise long before any code kept it.
-- **No model or provider lock-in.** plAnna talks plain OpenAI-compatible chat completions and uses no vendor-specific feature — no JSON mode, no tool calling, no structured outputs. The task parser asks for JSON in the prompt and tolerates a model that wraps it in a code fence or omits null keys, so small free models work. Point `AI_BASE_URL` at OpenRouter, OpenAI, Groq, Together, Fireworks, or a local Ollama / vLLM server, and set `AI_MODEL`. See [Swapping the model or provider](#swapping-the-model-or-provider).
+- **No model or provider lock-in.** plAnna talks plain OpenAI-compatible chat completions and uses no vendor-specific feature — no JSON mode, no tool calling, no structured outputs. The task parser asks for JSON in the prompt and tolerates a model that wraps it in a code fence or omits null keys, so small free models work. Point `AI_BASE_URL` at OpenRouter, OpenAI, Groq, Together, Fireworks, or a local Ollama / vLLM server, and set `AI_MODEL`. Or set `ANTHROPIC_API_KEY` to use Claude directly. See [Swapping the model or provider](#swapping-the-model-or-provider).
 - **The AI configuration is watched, and routes around itself.** A daily cron (`/api/cron/ai-health`) probes the key and every configured model, because free models are retired without notice and a revoked key looks exactly like a bad prompt from inside the app. Set `AI_MODEL_FALLBACKS` and a retired or rate-limited model is failed over per request, with no redeploy — see [Surviving a dead model](#surviving-a-dead-model).
 
 ## Signing in
@@ -310,7 +310,22 @@ Both routes end at the same `/auth/callback`, which exchanges the code for a ses
 
 ## Swapping the model or provider
 
-plAnna is not tied to a model or a vendor. Five variables decide everything:
+plAnna is not tied to a model or a vendor.
+
+### Using Claude
+
+Set one variable and plAnna calls Anthropic's API directly:
+
+```bash
+ANTHROPIC_API_KEY=your-anthropic-api-key
+# ANTHROPIC_MODEL=claude-haiku-5-5   # optional; or claude-sonnet-5-6, any model from Claude 4.6 onwards
+```
+
+It takes precedence: while it is set, every `AI_*` variable below is ignored, including `AI_MODEL_FALLBACKS`. Remove it to go back.
+
+### Using any OpenAI-compatible provider
+
+Five variables decide everything:
 
 | Variable             | What it does                                        |
 | -------------------- | --------------------------------------------------- |
@@ -387,9 +402,9 @@ caller still names the specific fault rather than a generic one.
 
 This happens per request, in `src/lib/ai-completion.ts`, and needs no redeploy. It is also why the daily health check only _reports_ a dead model rather than rewriting your configuration: a cron that redeploys production unattended at 03:00 is a worse failure than the one it is fixing. The check probes the fallbacks too, since those are precisely the models nobody notices breaking.
 
-A provider that is **not** OpenAI-compatible — Anthropic's native API, Bedrock, Vertex — needs a gateway in front of it. Anything that speaks the OpenAI protocol works as-is.
+A provider that is neither Anthropic nor OpenAI-compatible — Bedrock, Vertex — needs a gateway in front of it. Anything that speaks the OpenAI protocol works as-is.
 
-These were once named `OPENROUTER_*`. Those names still work, so upgrading breaks nothing, but the neutral ones are the documented set.
+The `AI_*` variables were once named `OPENROUTER_*`. Those names still work, so upgrading breaks nothing, but the neutral ones are the documented set.
 
 ## Deployment
 
