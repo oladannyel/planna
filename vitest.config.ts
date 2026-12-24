@@ -25,6 +25,8 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
       SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
       OPENROUTER_API_KEY: "test-openrouter-key",
+      // Blank, so a key in the developer's own shell cannot switch provider.
+      ANTHROPIC_API_KEY: "",
       NEXT_PUBLIC_APP_URL: "http://localhost:3000",
     },
     /*

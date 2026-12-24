@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Claude as a provider.** Set `ANTHROPIC_API_KEY` and task parsing, the
+  weekly and monthly narratives and the daily health check all call Anthropic's
+  API directly, ahead of any `AI_*` configuration. `ANTHROPIC_MODEL` picks the
+  model. Previously the variable was silently ignored.
+
 - **Requests wait for a decision.** A colleague filing work through your share
   link used to write straight onto your board. A submission now records a
   pending request, the bell in the top bar and an email tell you it arrived,

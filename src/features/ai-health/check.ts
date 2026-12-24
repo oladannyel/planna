@@ -1,4 +1,6 @@
 import { modelChain } from "@/lib/ai-completion";
+import { providerStatusOf } from "@/lib/ai-errors";
+import { askClaude, usesAnthropic } from "@/lib/anthropic-completion";
 import { env } from "@/lib/env";
 
 export type ModelVerdict = "ok" | "degraded" | "dead";
@@ -154,6 +156,46 @@ export async function checkModel(
 }
 
 /**
+ * The same report when Claude is the provider. One real message exercises the
+ * key and the model together, and the status says which of them failed.
+ */
+async function runAnthropicHealthCheck(): Promise<HealthReport> {
+  const checkedAt = new Date().toISOString();
+  const model = env.ANTHROPIC_MODEL;
+
+  try {
+    const answer = await askClaude({ messages: [{ role: "user", content: PROBE_PROMPT }] });
+    const answered = answer.content.trim().length > 0;
+    return {
+      checkedAt,
+      healthy: true,
+      key: { alive: true, status: 200 },
+      models: [
+        {
+          model,
+          verdict: answered ? "ok" : "degraded",
+          status: 200,
+          servedBy: answer.model,
+          ...(answer.stopReason ? { finishReason: answer.stopReason } : {}),
+          ...(answered ? {} : { detail: "Returned no content" }),
+        },
+      ],
+    };
+  } catch (cause) {
+    const status = providerStatusOf(cause) ?? 0;
+    const detail = causeMessage(cause);
+    const keyRejected = status === 401 || status === 403;
+    const verdict = status === 429 ? "degraded" : "dead";
+    return {
+      checkedAt,
+      healthy: verdict !== "dead",
+      key: { alive: !keyRejected, status, ...(keyRejected ? { detail } : {}) },
+      models: [{ model, verdict, status, detail }],
+    };
+  }
+}
+
+/**
  * Full report: the key, then every configured model.
  *
  * `healthy` is false only when something needs a human — a dead key or a dead
@@ -162,6 +204,8 @@ export async function checkModel(
  * would train everyone to ignore the alert.
  */
 export async function runHealthCheck(fetchImpl: typeof fetch = fetch): Promise<HealthReport> {
+  if (usesAnthropic()) return runAnthropicHealthCheck();
+
   const key = await checkKey(fetchImpl);
   const models = key.alive
     ? await Promise.all(configuredModels().map((model) => checkModel(model, fetchImpl)))

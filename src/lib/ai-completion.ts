@@ -2,6 +2,7 @@ import type OpenAI from "openai";
 
 import { getAiClient } from "@/lib/ai-client";
 import { isWorthAnotherModel, providerStatusOf } from "@/lib/ai-errors";
+import { askClaude, usesAnthropic } from "@/lib/anthropic-completion";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 
@@ -29,8 +30,46 @@ export function modelChain(primary: string): string[] {
   return [...new Set([primary, ...fallbacks])];
 }
 
+/**
+ * The part of a chat completion callers read. An `OpenAI.ChatCompletion`
+ * satisfies it as is, and Claude's answer is mapped onto it, so no caller has
+ * to know which provider answered.
+ */
+export interface CompletionResult {
+  model: string;
+  choices: { message: { content: string | null }; finish_reason: string | null }[];
+}
+
+type ChatMessage = OpenAI.ChatCompletionMessageParam;
+
+function textOf(message: ChatMessage): string {
+  return typeof message.content === "string" ? message.content : "";
+}
+
+/** The same request, sent to Claude. System prompts are a separate field there. */
+async function createClaudeCompletion(
+  params: OpenAI.ChatCompletionCreateParamsNonStreaming,
+): Promise<CompletionResult> {
+  const system = params.messages.filter((message) => message.role === "system");
+  const turns = params.messages.filter((message) => message.role !== "system");
+
+  const answer = await askClaude({
+    system: system.map(textOf).join("\n\n"),
+    messages: turns.map((message) => ({
+      role: message.role === "assistant" ? ("assistant" as const) : ("user" as const),
+      content: textOf(message),
+    })),
+    ...(params.max_tokens ? { maxTokens: params.max_tokens } : {}),
+  });
+
+  return {
+    model: answer.model,
+    choices: [{ message: { content: answer.content }, finish_reason: answer.stopReason }],
+  };
+}
+
 /** The assistant text a completion carried, or "" when it carried none. */
-function contentOf(completion: OpenAI.ChatCompletion): string {
+function contentOf(completion: CompletionResult): string {
   return completion.choices[0]?.message?.content ?? "";
 }
 
@@ -65,13 +104,18 @@ export interface CompletionOptions {
  * health check only *reports* a dead model rather than rewriting config: by
  * the time anyone reads the alert, this has already routed around it.
  *
+ * With `ANTHROPIC_API_KEY` set, the request goes to Claude instead and the
+ * chain is not used: its slugs name another provider's models.
+ *
  * Throws the provider's last error, so existing callers keep their
  * `classifyProviderError` handling unchanged.
  */
 export async function createCompletion(
   params: OpenAI.ChatCompletionCreateParamsNonStreaming,
   options: CompletionOptions = {},
-): Promise<OpenAI.ChatCompletion> {
+): Promise<CompletionResult> {
+  if (usesAnthropic()) return createClaudeCompletion(params);
+
   const chain = modelChain(params.model);
 
   for (const [index, model] of chain.entries()) {

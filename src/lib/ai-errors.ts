@@ -33,6 +33,13 @@ export function classifyProviderError(cause: unknown): AppError | null {
       cause,
     };
   }
+  if (status === 402) {
+    return {
+      code: "AI_UNAVAILABLE",
+      message: "The AI account has a billing problem or is out of credit.",
+      cause,
+    };
+  }
   if (status === 404) {
     return {
       code: "AI_UNAVAILABLE",
