@@ -48,7 +48,7 @@ function message(text: string, stopReason = "end_turn"): unknown {
     id: "msg_1",
     type: "message",
     role: "assistant",
-    model: "claude-opus-5-6",
+    model: "claude-haiku-5-5",
     content: [
       { type: "thinking", thinking: "", signature: "s" },
       { type: "text", text },
@@ -107,21 +107,22 @@ describe("task parsing with ANTHROPIC_API_KEY set", () => {
 
     const body = sent[0]?.body;
     expect(body).not.toHaveProperty("temperature");
-    expect(body?.model).toBe("claude-opus-5-6");
+    expect(body?.model).toBe("claude-haiku-5-5");
     expect(body?.system).toContain("task parser");
     expect(body?.messages).toEqual([{ role: "user", content: "wakatours prod deployment" }]);
     // Thinking is billed against max_tokens, so the caller's 2000 is not enough.
     expect(body?.max_tokens).toBeGreaterThanOrEqual(16_000);
-    expect(body?.fallbacks).toBe("default");
+    // Haiku rejects the field outright.
+    expect(body).not.toHaveProperty("fallbacks");
   });
 
-  it("honours ANTHROPIC_MODEL, and omits fallbacks where they are rejected", async () => {
-    process.env.ANTHROPIC_MODEL = "claude-haiku-5-5";
+  it("honours ANTHROPIC_MODEL, and asks for refusal fallbacks where supported", async () => {
+    process.env.ANTHROPIC_MODEL = "claude-sonnet-5-6";
     stubNetwork(message(TASKS));
     const { parseMultipleTasksFromText } = await loadParser();
     await parseMultipleTasksFromText("x");
-    expect(sent[0]?.body.model).toBe("claude-haiku-5-5");
-    expect(sent[0]?.body).not.toHaveProperty("fallbacks");
+    expect(sent[0]?.body.model).toBe("claude-sonnet-5-6");
+    expect(sent[0]?.body.fallbacks).toBe("default");
   });
 
   it.each([
@@ -150,7 +151,7 @@ describe("health check with ANTHROPIC_API_KEY set", () => {
     const { runHealthCheck } = await loadCheck();
     const report = await runHealthCheck();
     expect(report.healthy).toBe(true);
-    expect(report.models).toMatchObject([{ model: "claude-opus-5-6", verdict: "ok" }]);
+    expect(report.models).toMatchObject([{ model: "claude-haiku-5-5", verdict: "ok" }]);
     expect(sent).toHaveLength(1);
   });
 

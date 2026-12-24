@@ -29,7 +29,7 @@ const envSchema = z
     // belong to a different provider. Trimmed, because a key pasted into a
     // dashboard with a trailing newline is rejected as an invalid key.
     ANTHROPIC_API_KEY: z.string().trim().optional(),
-    ANTHROPIC_MODEL: z.string().trim().min(1).default("claude-opus-5-6"),
+    ANTHROPIC_MODEL: z.string().trim().min(1).default("claude-haiku-5-5"),
 
     NEXT_PUBLIC_APP_URL: z.string().url(),
 

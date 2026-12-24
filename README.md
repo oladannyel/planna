@@ -318,7 +318,7 @@ Set one variable and plAnna calls Anthropic's API directly:
 
 ```bash
 ANTHROPIC_API_KEY=your-anthropic-api-key
-# ANTHROPIC_MODEL=claude-opus-5-6   # optional; any model from Claude 4.6 onwards
+# ANTHROPIC_MODEL=claude-haiku-5-5   # optional; or claude-sonnet-5-6, any model from Claude 4.6 onwards
 ```
 
 It takes precedence: while it is set, every `AI_*` variable below is ignored, including `AI_MODEL_FALLBACKS`. Remove it to go back.
