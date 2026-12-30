@@ -72,4 +72,18 @@ describe("NarrativeView", () => {
     expect(screen.getByText("Rest.")).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent("Sleep");
   });
+
+  it("lays three titled sections out in columns, each with an icon", () => {
+    const { container } = render(
+      <NarrativeView layout="columns" narrative={"## A\nx\n## B\ny\n## C\nz"} />,
+    );
+    expect(container.firstElementChild).toHaveClass("lg:grid-cols-3");
+    expect(container.querySelectorAll("svg")).toHaveLength(3);
+  });
+
+  it("shows older reports without headings as plain paragraphs", () => {
+    const { container } = render(<NarrativeView narrative={"One.\n\nTwo."} />);
+    expect(container.querySelectorAll("p")).toHaveLength(2);
+    expect(container.querySelector("svg")).toBeNull();
+  });
 });

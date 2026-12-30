@@ -72,6 +72,7 @@ export default async function MonthlyPage({
         month={ref.month}
         hasTasks={created.length > 0}
         initialNarrative={initialNarrative}
+        layout="columns"
       />
       <TaskSheetProvider>
         <MonthlyCalendar weeks={weeks} dots={dots} tasks={all} />
