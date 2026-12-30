@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/shared";
 import { Button } from "@/components/ui/Button";
+import { NarrativeView } from "@/features/reports/NarrativeView";
 
 import { generateMonthlySummary } from "./actions";
 
@@ -58,7 +59,7 @@ export function MonthlySummary({ year, month, hasTasks, initialNarrative }: Mont
           <div className="h-3 w-4/6 animate-pulse rounded bg-canvas" />
         </div>
       ) : narrative !== null ? (
-        <p className="whitespace-pre-line text-sm text-text-secondary">{narrative}</p>
+        <NarrativeView narrative={narrative} />
       ) : (
         <p className="text-sm text-text-muted">No summary generated yet.</p>
       )}

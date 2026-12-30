@@ -47,7 +47,7 @@ function isDone(task: Task): boolean {
 }
 
 /** The task's deadline as an epoch ms, preferring the precise dueAt over date-only dueDate. */
-function deadlineMs(task: Task): number | null {
+export function deadlineMs(task: Task): number | null {
   if (task.dueAt) return parseISO(task.dueAt).getTime();
   if (task.dueDate) return parseISO(`${task.dueDate}T23:59:59.999Z`).getTime();
   return null;

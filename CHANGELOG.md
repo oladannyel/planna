@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Reports show their numbers.** Each report now lists what was created,
+  finished, still open and overdue, with progress by area, counted from the
+  board. The AI is given the task list as well as the totals, so it names real
+  tasks instead of guessing why work was not finished. Tasks finished in the
+  period now count even when they were created earlier. Stray Markdown and
+  "Paragraph 1" labels no longer show, including in reports already saved.
+
 - **Claude as a provider.** Set `ANTHROPIC_API_KEY` and task parsing, the
   weekly and monthly narratives and the daily health check all call Anthropic's
   API directly, ahead of any `AI_*` configuration. `ANTHROPIC_MODEL` picks the

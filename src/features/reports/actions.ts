@@ -17,6 +17,8 @@ import { err, ok } from "@/lib/result";
 import type { Result } from "@/lib/result";
 import type { Json } from "@/types/database";
 
+import { buildReportPrompt, createdInPeriod, periodFilter } from "./facts";
+
 export interface WeeklyReportResult {
   narrative: string;
   stats: InsightStats;
@@ -35,36 +37,18 @@ function statsToJson(stats: InsightStats): Json {
   };
 }
 
-function buildPrompt(weekStart: string, stats: InsightStats): string {
-  const label = format(parseISO(weekStart), "MMM d, yyyy");
-  const focus = stats.topTags.map((tag) => tag.tag).join(", ") || "none tagged";
-  return `You are a productivity coach. Write a concise 2-paragraph weekly review for the week of ${label}.
-
-Data:
-- Tasks created: ${stats.totalCreated}
-- Completed: ${stats.totalCompleted} (${stats.completionRate}% completion rate)
-- Carried over: ${stats.totalCarried}
-- On-time completion rate: ${stats.onTimeRate}%
-- Top focus areas: ${focus}
-
-Paragraph 1: What got done and where focus went.
-Paragraph 2: One concrete adjustment for next week.
-
-Write in second person ("you"), be specific, no platitudes.`;
-}
-
 /** Generate (or regenerate) the weekly report and persist it. Skips empty weeks. */
 export async function generateWeeklyReport(weekStart: string): Promise<Result<WeeklyReportResult>> {
   const ctx = await getAuthedContext();
   if (!ctx.ok) return ctx;
 
   const start = parseISO(weekStart);
+  const period = { start, end: endOfDay(addDays(start, 6)) };
   const { data, error } = await ctx.value.supabase
     .from("tasks")
     .select(TASK_COLUMNS)
     .eq("workspace_id", ctx.value.workspaceId)
-    .gte("created_at", start.toISOString())
-    .lte("created_at", endOfDay(addDays(start, 6)).toISOString());
+    .or(periodFilter(period));
 
   if (error) {
     return err({ code: "DB_ERROR", message: error.message });
@@ -75,7 +59,9 @@ export async function generateWeeklyReport(weekStart: string): Promise<Result<We
     return err({ code: "VALIDATION_ERROR", message: "No tasks to report for this week" });
   }
 
-  const stats = monthlyStats(tasks);
+  const stats = monthlyStats(createdInPeriod(tasks, period));
+  const label = `the week of ${format(start, "MMM d, yyyy")}`;
+  const prompt = buildReportPrompt("week", label, tasks, period, new Date());
 
   let narrative = "Report unavailable.";
   try {
@@ -84,14 +70,14 @@ export async function generateWeeklyReport(weekStart: string): Promise<Result<We
         model: env.AI_REPORT_MODEL,
         max_tokens: 1500,
         temperature: 0.4,
-        messages: [{ role: "user", content: buildPrompt(weekStart, stats) }],
+        messages: [{ role: "user", content: prompt }],
       },
       // A reasoning model can spend its whole budget on the scratchpad and
       // return 200 with no content. Saving that as the narrative would write
       // the placeholder into the database as though it were the report.
       { accept: (content) => content.trim().length > 0 },
     );
-    narrative = response.choices[0]?.message?.content ?? narrative;
+    narrative = response.choices[0]?.message?.content?.trim() || narrative;
   } catch (cause) {
     const classified = classifyProviderError(cause);
     if (classified) return err(classified);
