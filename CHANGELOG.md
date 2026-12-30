@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Reports are laid out as a dashboard.** One period at a time, with a switch
+  between this week and this month: figures across the top, the report in a wide
+  card, and completion and progress by area beside it. Layout idea from
+  Modernize by AdminMart; no code copied.
+
 - **Reports show their numbers.** Each report now lists what was created,
   finished, still open and overdue, with progress by area, counted from the
   board. The AI is given the task list as well as the totals, so it names real

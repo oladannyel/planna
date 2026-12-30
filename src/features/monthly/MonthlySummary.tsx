@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/shared";
+import { ComponentCard } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { NarrativeView } from "@/features/reports/NarrativeView";
 
@@ -14,9 +15,20 @@ interface MonthlySummaryProps {
   month: number;
   hasTasks: boolean;
   initialNarrative: string | null;
+  /** The dates covered, shown under the title. */
+  description?: string;
+  /** How to lay the text out; see `NarrativeView`. */
+  layout?: "rows" | "columns";
 }
 
-export function MonthlySummary({ year, month, hasTasks, initialNarrative }: MonthlySummaryProps) {
+export function MonthlySummary({
+  year,
+  month,
+  hasTasks,
+  initialNarrative,
+  description,
+  layout = "rows",
+}: MonthlySummaryProps) {
   const [narrative, setNarrative] = useState<string | null>(initialNarrative);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,27 +56,28 @@ export function MonthlySummary({ year, month, hasTasks, initialNarrative }: Mont
   }
 
   return (
-    <div className="surface space-y-3 p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">AI summary</h3>
-        <Button onClick={() => void generate()} disabled={busy}>
+    <ComponentCard
+      title="AI summary"
+      {...(description ? { description } : {})}
+      action={
+        <Button onClick={() => void generate()} loading={busy}>
           {busy ? "Generating…" : narrative !== null ? "Regenerate" : "Generate summary"}
         </Button>
-      </div>
-
+      }
+    >
       {busy ? (
-        <div className="space-y-2" aria-busy="true">
-          <div className="h-3 w-full animate-pulse rounded bg-canvas" />
-          <div className="h-3 w-5/6 animate-pulse rounded bg-canvas" />
-          <div className="h-3 w-4/6 animate-pulse rounded bg-canvas" />
+        <div className="space-y-3" aria-busy="true">
+          <div className="h-3 w-full animate-pulse rounded bg-field" />
+          <div className="h-3 w-5/6 animate-pulse rounded bg-field" />
+          <div className="h-3 w-4/6 animate-pulse rounded bg-field" />
         </div>
       ) : narrative !== null ? (
-        <NarrativeView narrative={narrative} />
+        <NarrativeView narrative={narrative} layout={layout} />
       ) : (
         <p className="text-sm text-text-muted">No summary generated yet.</p>
       )}
 
-      {error !== null ? <p className="text-sm text-danger-ink">{error}</p> : null}
-    </div>
+      {error !== null ? <p className="mt-4 text-sm text-danger-ink">{error}</p> : null}
+    </ComponentCard>
   );
 }

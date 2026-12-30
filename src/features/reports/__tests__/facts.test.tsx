@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { Task } from "@/features/tasks/types";
 
 import { PeriodNumbers } from "../PeriodNumbers";
+import { PeriodProgress } from "../PeriodProgress";
+import { PeriodSwitch } from "../PeriodSwitch";
 import { buildReportPrompt, periodFacts, periodFilter, tasksInPeriod } from "../facts";
 
 const period = {
@@ -112,15 +114,39 @@ describe("buildReportPrompt", () => {
   });
 });
 
-describe("PeriodNumbers", () => {
-  it("shows the figures and progress by area", () => {
-    render(<PeriodNumbers facts={periodFacts(tasks, period, now)} />);
+describe("report panels", () => {
+  it("shows the figures, completion and progress by area", () => {
+    const facts = periodFacts(tasks, period, now);
+    render(
+      <>
+        <PeriodNumbers facts={facts} />
+        <PeriodProgress facts={facts} />
+      </>,
+    );
     expect(screen.getByText("Overdue").nextElementSibling).toHaveTextContent("1");
+    expect(screen.getByText("3 of 6")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
     expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
   });
 
-  it("leaves out the area list when nothing is tagged", () => {
-    render(<PeriodNumbers facts={periodFacts([task({})], period, now)} />);
+  it("copes with nothing finished, nothing late and no areas", () => {
+    const facts = { created: 0, finished: 0, open: 0, overdue: 0, areas: [] };
+    render(
+      <>
+        <PeriodNumbers facts={facts} />
+        <PeriodProgress facts={facts} />
+      </>,
+    );
+    expect(screen.getByText("0%")).toBeInTheDocument();
     expect(screen.queryByText("Progress by area")).not.toBeInTheDocument();
+  });
+
+  it("marks the chosen period", () => {
+    render(<PeriodSwitch current="month" />);
+    expect(screen.getByRole("link", { name: "This month" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "This week" })).not.toHaveAttribute("aria-current");
   });
 });

@@ -4,6 +4,7 @@ import { FileText } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/shared";
+import { ComponentCard } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 
 import { NarrativeView } from "./NarrativeView";
@@ -13,9 +14,16 @@ interface WeeklyReportProps {
   weekStart: string;
   hasTasks: boolean;
   initialNarrative: string | null;
+  /** The dates covered, shown under the title. */
+  description?: string;
 }
 
-export function WeeklyReport({ weekStart, hasTasks, initialNarrative }: WeeklyReportProps) {
+export function WeeklyReport({
+  weekStart,
+  hasTasks,
+  initialNarrative,
+  description,
+}: WeeklyReportProps) {
   const [narrative, setNarrative] = useState<string | null>(initialNarrative);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,18 +51,20 @@ export function WeeklyReport({ weekStart, hasTasks, initialNarrative }: WeeklyRe
   }
 
   return (
-    <div className="surface space-y-3 p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">Weekly report</h3>
-        <Button onClick={() => void generate()} disabled={busy}>
+    <ComponentCard
+      title="Weekly report"
+      {...(description ? { description } : {})}
+      action={
+        <Button onClick={() => void generate()} loading={busy}>
           {busy ? "Generating…" : narrative !== null ? "Regenerate" : "Generate report"}
         </Button>
-      </div>
-
+      }
+    >
       {busy ? (
-        <div className="space-y-2" aria-busy="true">
-          <div className="h-3 w-full animate-pulse rounded bg-canvas" />
-          <div className="h-3 w-5/6 animate-pulse rounded bg-canvas" />
+        <div className="space-y-3" aria-busy="true">
+          <div className="h-3 w-full animate-pulse rounded bg-field" />
+          <div className="h-3 w-5/6 animate-pulse rounded bg-field" />
+          <div className="h-3 w-4/6 animate-pulse rounded bg-field" />
         </div>
       ) : narrative !== null ? (
         <NarrativeView narrative={narrative} />
@@ -62,7 +72,7 @@ export function WeeklyReport({ weekStart, hasTasks, initialNarrative }: WeeklyRe
         <p className="text-sm text-text-muted">No report generated yet.</p>
       )}
 
-      {error !== null ? <p className="text-sm text-danger-ink">{error}</p> : null}
-    </div>
+      {error !== null ? <p className="mt-4 text-sm text-danger-ink">{error}</p> : null}
+    </ComponentCard>
   );
 }

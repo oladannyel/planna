@@ -1,53 +1,56 @@
+import { CheckCircle2, CircleAlert, ListTodo, PlusCircle } from "lucide-react";
+
+import { cn } from "@/lib/cn";
+
 import type { PeriodFacts } from "./facts";
 
-/** The figures behind a report, counted from the board rather than by the AI. */
+/** The headline row, counted from the board rather than by the AI. */
 export function PeriodNumbers({ facts }: { facts: PeriodFacts }) {
-  const cards = [
-    { label: "Created", value: facts.created },
-    { label: "Finished", value: facts.finished },
-    { label: "Still open", value: facts.open },
-    { label: "Overdue", value: facts.overdue, alert: facts.overdue > 0 },
+  const late = facts.overdue > 0;
+  const tiles = [
+    {
+      label: "Created",
+      value: facts.created,
+      icon: PlusCircle,
+      tone: "bg-purple/15 text-purple-ink",
+    },
+    {
+      label: "Finished",
+      value: facts.finished,
+      icon: CheckCircle2,
+      tone: "bg-teal/15 text-teal-ink",
+    },
+    { label: "Still open", value: facts.open, icon: ListTodo, tone: "bg-amber/15 text-amber" },
+    {
+      label: "Overdue",
+      value: facts.overdue,
+      icon: CircleAlert,
+      tone: late ? "bg-danger/15 text-danger-ink" : "bg-field text-text-secondary",
+    },
   ];
 
   return (
-    <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {cards.map((card) => (
-          <div key={card.label} className="surface flex flex-col-reverse p-4">
-            <dt className="text-xs text-text-secondary">{card.label}</dt>
-            <dd className={`text-xl font-bold ${card.alert ? "text-danger-ink" : ""}`}>
-              {card.value}
-            </dd>
+    <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4 xl:gap-5">
+      {tiles.map(({ label, value, icon: Icon, tone }) => (
+        <li key={label} className="surface flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
+          <span
+            className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", tone)}
+          >
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-col-reverse">
+            <p className="text-sm text-text-secondary">{label}</p>
+            <p
+              // Not `cn`: it reads the size and the colour as rivals and drops one.
+              className={`font-display text-title-lg font-bold tabular-nums ${
+                label === "Overdue" && late ? "text-danger-ink" : "text-text-primary"
+              }`}
+            >
+              {value}
+            </p>
           </div>
-        ))}
-      </dl>
-
-      {facts.areas.length > 0 ? (
-        <div className="surface space-y-3 p-4">
-          <h3 className="text-sm font-medium">Progress by area</h3>
-          <ul className="space-y-2.5">
-            {facts.areas.map(({ area, done, total }) => (
-              <li
-                key={area}
-                className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 text-sm"
-              >
-                <span className="truncate text-text-secondary" title={area}>
-                  {area}
-                </span>
-                <span className="h-2 overflow-hidden rounded-full bg-border" aria-hidden>
-                  <span
-                    className="block h-full rounded-full bg-chart-2"
-                    style={{ width: `${(done / total) * 100}%` }}
-                  />
-                </span>
-                <span className="text-xs text-text-secondary">
-                  {done} of {total} done
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
+        </li>
+      ))}
+    </ul>
   );
 }
