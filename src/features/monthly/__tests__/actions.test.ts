@@ -44,8 +44,7 @@ const h = vi.hoisted(() => {
   const builder: Record<string, unknown> = {
     select: () => builder,
     eq: () => builder,
-    gte: () => builder,
-    lte: () => builder,
+    or: () => builder,
     then: (resolve: (v: unknown) => unknown) => resolve(tasksResult.value),
     upsert: (arg: unknown) => {
       upsertArg(arg);
@@ -142,6 +141,19 @@ describe("generateMonthlySummary", () => {
     const result = await generateMonthlySummary(2026, 6);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.narrative).toBe("Summary unavailable.");
+  });
+
+  it("counts a task finished in the period but created before it as finished, not created", async () => {
+    h.tasksResult.value = {
+      data: [makeRow({ title: "Older task", created_at: "2026-05-01T09:00:00.000Z" })],
+      error: null,
+    };
+    const result = await generateMonthlySummary(2026, 6);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.stats.totalCreated).toBe(0);
+    const request = h.create.mock.calls[0]?.[0] as { messages: { content: string }[] };
+    expect(request.messages[0]?.content).toContain("Older task");
+    expect(request.messages[0]?.content).toContain("- Finished: 1");
   });
 
   it("returns AI_ERROR when the model call throws", async () => {

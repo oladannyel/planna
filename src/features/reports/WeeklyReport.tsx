@@ -6,6 +6,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/shared";
 import { Button } from "@/components/ui/Button";
 
+import { NarrativeView } from "./NarrativeView";
 import { generateWeeklyReport } from "./actions";
 
 interface WeeklyReportProps {
@@ -56,7 +57,7 @@ export function WeeklyReport({ weekStart, hasTasks, initialNarrative }: WeeklyRe
           <div className="h-3 w-5/6 animate-pulse rounded bg-canvas" />
         </div>
       ) : narrative !== null ? (
-        <p className="whitespace-pre-line text-sm text-text-secondary">{narrative}</p>
+        <NarrativeView narrative={narrative} />
       ) : (
         <p className="text-sm text-text-muted">No report generated yet.</p>
       )}

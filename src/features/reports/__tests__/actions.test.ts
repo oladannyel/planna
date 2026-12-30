@@ -45,8 +45,7 @@ const h = vi.hoisted(() => {
   const builder: Record<string, unknown> = {
     select: () => builder,
     eq: () => builder,
-    gte: () => builder,
-    lte: () => builder,
+    or: () => builder,
     then: (resolve: (v: unknown) => unknown) => resolve(tasksResult.value),
     upsert: (arg: unknown) => {
       upsertArg(arg);
@@ -136,6 +135,19 @@ describe("generateWeeklyReport", () => {
     if (result.ok) expect(result.value.narrative).toBe("Weekly narrative.");
     const payload = h.upsertArg.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(payload.week_start).toBe("2026-06-15");
+  });
+
+  it("counts a task finished in the period but created before it as finished, not created", async () => {
+    h.tasksResult.value = {
+      data: [makeRow({ title: "Older task", created_at: "2026-05-01T09:00:00.000Z" })],
+      error: null,
+    };
+    const result = await generateWeeklyReport("2026-06-15");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.stats.totalCreated).toBe(0);
+    const request = h.create.mock.calls[0]?.[0] as { messages: { content: string }[] };
+    expect(request.messages[0]?.content).toContain("Older task");
+    expect(request.messages[0]?.content).toContain("- Finished: 1");
   });
 
   it("returns AI_ERROR when the model throws", async () => {
